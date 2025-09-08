@@ -601,7 +601,8 @@ def main():
     
     # Botni ishga tushirish
     logger.info("✅ AvtoLitsenziya Pro bot muvaffaqiyatli ishga tushdi!")
-    logger.info(f"🤖 Bot username: @{application.bot.username if hasattr(application.bot, 'username') else 'noma\'lum'}")
+    username = application.bot.username if hasattr(application.bot, 'username') else 'noma\'lum'
+    logger.info(f"🤖 Bot username: @{username}")
     logger.info("📱 /start buyrug'i bilan botni test qiling")
     
     application.run_polling(allowed_updates=Update.ALL_TYPES)
