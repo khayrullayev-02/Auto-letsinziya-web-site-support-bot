@@ -139,7 +139,6 @@ Quyidagi tugmalardan birini tanlang:
         message = workflow.get_step_message(first_step)
         
         if update.message:
-            if update.message:
             await update.message.reply_text(message, parse_mode='Markdown')
         return ORGANIZATION_REGISTRATION
 
@@ -231,7 +230,7 @@ Batafsil ma'lumot uchun veb-saytga o'ting:
                 """
             
             if update.message:
-            await update.message.reply_text(message, parse_mode='Markdown')
+                await update.message.reply_text(message, parse_mode='Markdown')
             
         except Exception as e:
             logger.error(f"Organization info error: {e}")

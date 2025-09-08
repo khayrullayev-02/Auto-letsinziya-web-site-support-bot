@@ -221,7 +221,7 @@ class OrganizationService:
                 "email": org.email,
                 "status": org.status,
                 "created_at": org.created_at.strftime("%Y-%m-%d %H:%M"),
-                "verified_at": org.verified_at.strftime("%Y-%m-%d %H:%M") if org.verified_at else None
+                "verified_at": org.verified_at.strftime("%Y-%m-%d %H:%M") if org.verified_at is not None else None
             }
         finally:
             session.close()

@@ -209,7 +209,7 @@ def get_user_by_telegram_id(telegram_id: str) -> User:
     finally:
         session.close()
 
-def create_user(telegram_id: str, first_name: str, last_name: str = None, username: str = None):
+def create_user(telegram_id: str, first_name: str, last_name: str = "", username: str = ""):
     """Yangi foydalanuvchi yaratish"""
     session = get_db_session()
     try:

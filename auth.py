@@ -114,7 +114,7 @@ class AuthManager:
         from database import get_user_by_telegram_id
         
         user = get_user_by_telegram_id(telegram_id)
-        if user and user.is_active:
+        if user and bool(user.is_active):
             return generate_login_token(int(user.id))
         
         return None
