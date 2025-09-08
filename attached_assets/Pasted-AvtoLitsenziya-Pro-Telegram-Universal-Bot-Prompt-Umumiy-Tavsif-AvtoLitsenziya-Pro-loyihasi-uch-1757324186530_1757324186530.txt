@@ -1,0 +1,129 @@
+AvtoLitsenziya Pro – Telegram Universal Bot Prompt
+Umumiy Tavsif
+“AvtoLitsenziya Pro” loyihasi uchun zamonaviy Telegram bot tizimi. Bot korxonalar (tashkilotlar) va foydalanuvchilarni platformaga ulash, autentifikatsiya jarayonlarini boshqarish, shaxsiy ma'lumotlarni ko'rish, support tizimi va call center xizmatlarini taqdim etish uchun mo'ljallangan. Bot to'liq keyboard buttonlar orqali boshqariladi, foydalanuvchi tajribasini soddalashtiradi va xavfsiz autentifikatsiyani ta'minlaydi (JWT, E-Imzo, PDPL mosligi). Bot veb-sayt bilan integratsiyalashgan bo'lib, tashkilotlarni ulash va kirish jarayonlarini avtomatlashtiradi.
+Maqsadlar
+
+Soddalashtirish: Tashkilotlarni platformaga ulashni Telegram orqali osonlashtirish.
+Xavfsizlik: Login/parol, E-Imzo va unikal linklar orqali xavfsiz kirish.
+Foydalanuvchi tajribasi: Intuitiv keyboard buttonlar bilan barcha amallarni boshqarish.
+Integratsiya: Veb-sayt (FastAPI, React.js) va my.gov.uz bilan sinxron ishlash.
+Qo'llab-quvvatlash: 24/7 support va call center xizmati.
+
+Asosiy Funksiyalar
+
+Tashkilotni ulash:
+Foydalanuvchi bot orqali tashkilotni ro'yxatdan o'tkazadi (INN, hisob raqami, direktor pasporti).
+my.gov.uz API v2 orqali ma'lumotlar tasdiqlanadi.
+Bot tashkilot uchun unikal kirish linkini yuboradi.
+
+
+Avtomatik autentifikatsiya:
+Bot yuborgan link orqali foydalanuvchi veb-saytdagi “Sign Up” yoki “Login” menyusiga yo'naltiriladi.
+Bot login/parolni avtomatik generatsiya qiladi yoki foydalanuvchi kiritadi.
+Kirishdan so'ng shaxsiy foydalanuvchi menyusiga o'tadi.
+
+
+Shaxsiy menyular:
+Tashkilot ma'lumotlari: INN, hisob raqami, hodimlar ro'yxati, avtomobillar.
+Putyovka va litsenziya: So'rov yuborish, holatni ko'rish, PDF yuklash.
+Tekshiruvlar: Texnik/tibbiy tekshiruv natijalarini ko'rish.
+To'lovlar: Karta orqali to'lov (Payme/Click), PDF chek.
+Statistikalar: Dashboard (Chart.js), eksport opsiyasi.
+
+
+Support va Call Center:
+Support: Foydalanuvchi savollari uchun chat yoki ticket tizimi.
+Call Center: Telefon raqami yoki Telegram orqali aloqa.
+Feedback: Sharhlar va reytinglar yuborish.
+
+
+Bildirishnomalar:
+Telegram orqali tasdiqlash, muddat eslatmalari, to'lov xabarlari.
+Push bildirishnomalar (mobil ilova bilan integratsiya).
+
+
+Offline rejim:
+Ma'lumotlar local saqlanadi, internet qayta ulanganda sinxronlashtiriladi.
+
+
+
+Foydalanuvchi Rollari
+
+faqat bot superadmini keyin admini va foydalanuvchi buladi
+
+Botning Ishlash Mexanizmi
+
+Start: Foydalanuvchi /start buyrug'ini kiritadi, bot salomlashadi va keyboard menyuni ko'rsatadi.
+Keyboard Buttonlar:
+Tashkilotni ulash: INN va ma'lumotlarni kiritish → my.gov.uz tasdiqlash → unikal kirish linki.
+Kirish (Login): Login/parol yoki E-Imzo orqali → veb-saytga avtomatik yo'naltirish.
+Shaxsiy menyular: Tashkilot ma'lumotlari
+Support: Chat yoki ticket ochish.
+Call Center: Telefon raqami yoki Telegram kontakti.
+Sozlamalar: Til (o'zbek, rus), bildirishnoma sozlamalari.
+
+
+Link orqali kirish:
+Bot yuborgan link (masalan, https://avtolitsenziya.uz/sign-up?token=JWT_TOKEN) foydalanuvchini veb-saytga yo'naltiradi.
+Avtomatik login/parol kiritish yoki yangi hisob yaratish menyusi ochiladi.
+
+
+Xavfsizlik:
+Linklar faqat bir marta ishlatiladi (JWT token bilan).
+Ma'lumotlar AES-256 bilan shifrlanadi, PDPL ga mos.
+E-Imzo integratsiyasi (my.gov.uz SDK).
+
+
+Bildirishnomalar:
+Tashkilot ulanganda, to'lov tasdiqlanganda yoki putyovka muddati tugasa xabar yuboriladi.
+
+
+
+Texnik Spetsifikatsiyalar
+
+Texnologiya: Python (python-telegram-bot), FastAPI (backend integratsiyasi).
+API Integratsiyasi:
+my.gov.uz: Tashkilot ma'lumotlarini tasdiqlash (API v2).
+Payme/Click: To'lovlar uchun (tokenizatsiya, PCI DSS).
+Veb-sayt: FastAPI bilan REST API orqali ma'lumot almashish.
+
+
+Ma'lumotlar Bazasi: PostgreSQL (tashkilotlar, hodimlar, bildirishnomalar).
+Xavfsizlik: JWT tokenlar, bcrypt (parollar), E-Imzo, AES-256.
+Docker: Botni konteynerlash (Dockerfile va docker-compose.yml).
+Monitoring: Prometheus + Grafana (bot faoliyatini kuzatish).
+CI/CD: GitHub Actions, Pytest testlari.
+
+Bot Keyboard Strukturasi
+/Start
+├── Tashkilotni ulash
+├── Kirish (Login)
+├── Shaxsiy menyular
+│   ├── Tashkilot ma'lumotlari
+│   ├── Statistikalar
+├── Support
+├── Call Center
+├── Sozlamalar
+
+Qo'shimcha Funksiyalar
+
+AI maslahatlar: Bot ichida savollarga javob berish (NLP, masalan, Dialogflow).
+Ko'p tillik: O'zbek va rus tillarida interfeys (i18n).
+Feedback: Foydalanuvchi sharhlari va reytinglari.
+Analytics: Bot foydalanish statistikasi (qaysi menyular ko'p ishlatilmoqda).
+Zamonaviy qo'shimchalar:
+Inline keyboardlar interaktiv javoblar uchun.
+Deep linking: Botdan veb-saytga o'tish uchun dinamik linklar.
+ChatGPT integratsiyasi: Murakkab savollarga aqlli javoblar.
+Webhook: Tez javob berish uchun Telegram serverlari bilan sinxronlash.
+
+
+
+Potentsial Muammolar va Yechimlar
+
+Muammo: my.gov.uz sekinligi → Yechim: Redis keshlash, SMS OTP fallback.
+Muammo: Link xavfsizligi → Yechim: Bir martalik JWT tokenlar.
+Muammo: Internet uzilishi → Yechim: Offline rejimda local saqlash va sinxronizatsiya.
+Muammo: Foydalanuvchi tajribasi → Yechim: Video qo'llanmalar, intuitiv keyboard dizayni.
+
+
