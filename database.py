@@ -216,8 +216,8 @@ def create_user(telegram_id: str, first_name: str, last_name: str = None, userna
         user = User(
             telegram_id=telegram_id,
             first_name=first_name,
-            last_name=last_name,
-            username=username
+            last_name=last_name or "",
+            username=username or ""
         )
         session.add(user)
         session.commit()

@@ -70,6 +70,9 @@ class AvtoLitsenziyaBot:
     async def start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Start buyrug'ini ishlov berish"""
         user = update.effective_user
+        if not user:
+            return
+            
         welcome_message = f"""
 Assalomu alaykum, {user.first_name}! 👋
 
@@ -92,12 +95,13 @@ Quyidagi tugmalardan birini tanlang:
         )
         
         # Foydalanuvchini bazaga saqlash
-        session = get_db_session()
         try:
+            session = get_db_session()
             # Database logic will be implemented later
             logger.info(f"Yangi foydalanuvchi: {user.id} - {user.first_name}")
-        finally:
             session.close()
+        except Exception as e:
+            logger.error(f"Database xatolik: {e}")
 
     async def handle_organization_registration(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Tashkilot ro'yxatdan o'tkazish"""
@@ -119,10 +123,12 @@ Boshlash uchun INN raqamini yuboring:
 
     async def handle_login_process(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Kirish jarayonini boshqarish"""
-        user_id = update.effective_user.id
-        
+        user = update.effective_user
+        if not user:
+            return
+            
         # JWT token yaratish
-        token = create_access_token(data={"user_id": user_id})
+        token = create_access_token(data={"user_id": user.id})
         login_url = f"{WEBAPP_URL}/login?token={token}"
         
         message = f"""
@@ -254,6 +260,9 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
 
     async def handle_text_messages(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Barcha text xabarlarni ishlov berish"""
+        if not update.message or not update.message.text:
+            return
+            
         text = update.message.text
         
         if text == "🏢 Tashkilotni ulash":
