@@ -644,7 +644,8 @@ async def main_async():
     logger.info("✅ AvtoLitsenziya Pro bot muvaffaqiyatli ishga tushdi!")
     try:
         username = await application.bot.get_me()
-        logger.info(f"🤖 Bot username: @{username.username if username else 'noma\'lum'}")
+        username_str = username.username if username else "noma'lum"
+        logger.info(f"🤖 Bot username: @{username_str}")
     except Exception as e:
         logger.info(f"🤖 Bot username: noma'lum ({e})")
     logger.info("📱 /start buyrug'i bilan botni test qiling")
