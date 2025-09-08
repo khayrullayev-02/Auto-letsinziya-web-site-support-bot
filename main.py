@@ -98,11 +98,12 @@ Bu bot orqali siz:
 Quyidagi tugmalardan birini tanlang:
         """
         
-        await update.message.reply_text(
-            welcome_message,
-            reply_markup=self.main_keyboard,
-            parse_mode='Markdown'
-        )
+        if update.message:
+            await update.message.reply_text(
+                welcome_message,
+                reply_markup=self.main_keyboard,
+                parse_mode='Markdown'
+            )
         
         # Foydalanuvchini bazaga saqlash
         try:
@@ -111,8 +112,8 @@ Quyidagi tugmalardan birini tanlang:
                 create_user(
                     telegram_id=str(user.id),
                     first_name=user.first_name,
-                    last_name=user.last_name,
-                    username=user.username
+                    last_name=user.last_name or '',
+                    username=user.username or ''
                 )
                 logger.info(f"Yangi foydalanuvchi yaratildi: {user.id} - {user.first_name}")
             else:
@@ -137,7 +138,9 @@ Quyidagi tugmalardan birini tanlang:
         first_step = workflow.steps[0]
         message = workflow.get_step_message(first_step)
         
-        await update.message.reply_text(message, parse_mode='Markdown')
+        if update.message:
+            if update.message:
+            await update.message.reply_text(message, parse_mode='Markdown')
         return ORGANIZATION_REGISTRATION
 
     async def handle_login_process(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -165,7 +168,8 @@ Yoki login/parol orqali kirish uchun veb-saytga o'ting:
 {WEBAPP_URL}
         """
         
-        await update.message.reply_text(message, parse_mode='Markdown')
+        if update.message:
+            await update.message.reply_text(message, parse_mode='Markdown')
 
     async def handle_personal_menu(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Shaxsiy menyularni ko'rsatish"""
@@ -175,11 +179,12 @@ Yoki login/parol orqali kirish uchun veb-saytga o'ting:
 Quyidagi bo'limlardan birini tanlang:
         """
         
-        await update.message.reply_text(
-            message, 
-            reply_markup=self.personal_keyboard,
-            parse_mode='Markdown'
-        )
+        if update.message:
+            await update.message.reply_text(
+                message, 
+                reply_markup=self.personal_keyboard,
+                parse_mode='Markdown'
+            )
 
     async def handle_organization_info(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Tashkilot ma'lumotlarini ko'rsatish"""
@@ -190,13 +195,14 @@ Quyidagi bo'limlardan birini tanlang:
         try:
             db_user = get_user_by_telegram_id(str(user.id))
             if not db_user:
-                await update.message.reply_text(
-                    "⚠️ Avval ro'yxatdan o'ting!", 
-                    reply_markup=self.main_keyboard
-                )
+                if update.message:
+                    await update.message.reply_text(
+                        "⚠️ Avval ro'yxatdan o'ting!", 
+                        reply_markup=self.main_keyboard
+                    )
                 return
             
-            organizations = OrganizationService.get_user_organizations(db_user.id)
+            organizations = OrganizationService.get_user_organizations(int(db_user.id))
             
             if not organizations:
                 message = """
@@ -224,14 +230,16 @@ Batafsil ma'lumot uchun veb-saytga o'ting:
 {WEBAPP_URL}/dashboard
                 """
             
+            if update.message:
             await update.message.reply_text(message, parse_mode='Markdown')
             
         except Exception as e:
             logger.error(f"Organization info error: {e}")
-            await update.message.reply_text(
-                "⚠️ Xatolik yuz berdi. Qayta urinib ko'ring.",
-                reply_markup=self.main_keyboard
-            )
+            if update.message:
+                await update.message.reply_text(
+                    "⚠️ Xatolik yuz berdi. Qayta urinib ko'ring.",
+                    reply_markup=self.main_keyboard
+                )
 
     async def handle_support(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Yordam xizmati"""
@@ -251,7 +259,8 @@ Bizning yordam jamoasi 24/7 xizmat ko'rsatadi!
 Savolingizni yozing:
         """
         
-        await update.message.reply_text(message, parse_mode='Markdown')
+        if update.message:
+            await update.message.reply_text(message, parse_mode='Markdown')
         return SUPPORT_CHAT
 
     async def handle_call_center(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -277,7 +286,8 @@ Yakshanba: Dam olish kuni
 @avtolitsenziya_callcenter
         """
         
-        await update.message.reply_text(message, parse_mode='Markdown')
+        if update.message:
+            await update.message.reply_text(message, parse_mode='Markdown')
 
     async def handle_settings(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Sozlamalar menyusi"""
@@ -294,18 +304,20 @@ Yakshanba: Dam olish kuni
 Quyidagi sozlamalarni o'zgartirishingiz mumkin:
         """
         
-        await update.message.reply_text(
-            message, 
-            reply_markup=settings_keyboard,
-            parse_mode='Markdown'
-        )
+        if update.message:
+            await update.message.reply_text(
+                message, 
+                reply_markup=settings_keyboard,
+                parse_mode='Markdown'
+            )
 
     async def handle_back_button(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Orqaga tugmasi"""
-        await update.message.reply_text(
-            "Asosiy menyuga qaytdingiz:",
-            reply_markup=self.main_keyboard
-        )
+        if update.message:
+            await update.message.reply_text(
+                "Asosiy menyuga qaytdingiz:",
+                reply_markup=self.main_keyboard
+            )
 
     async def handle_text_messages(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Barcha text xabarlarni ishlov berish"""
@@ -348,10 +360,11 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
         """Ro'yxatdan o'tkazish jarayonidagi kirishlarni boshqarish"""
         user = update.effective_user
         if not user or user.id not in user_sessions:
-            await update.message.reply_text(
-                "Kechirasiz, bu buyruqni tushunmadim. Iltimos, menyudan tanlang.",
-                reply_markup=self.main_keyboard
-            )
+            if update.message:
+                await update.message.reply_text(
+                    "Kechirasiz, bu buyruqni tushunmadim. Iltimos, menyudan tanlang.",
+                    reply_markup=self.main_keyboard
+                )
             return
         
         session = user_sessions[user.id]
@@ -361,10 +374,11 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
         if current_step_index >= len(workflow.steps):
             # Sessiyani tozalash
             del user_sessions[user.id]
-            await update.message.reply_text(
-                "Ro'yxatdan o'tkazish tugallandi.",
-                reply_markup=self.main_keyboard
-            )
+            if update.message:
+                await update.message.reply_text(
+                    "Ro'yxatdan o'tkazish tugallandi.",
+                    reply_markup=self.main_keyboard
+                )
             return
         
         current_step = workflow.steps[current_step_index]
@@ -384,19 +398,22 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
                 }
                 workflow = user_sessions[user.id]['workflow']
                 message = workflow.get_step_message(workflow.steps[0])
-                await update.message.reply_text(message, parse_mode='Markdown')
+                if update.message:
+                    await update.message.reply_text(message, parse_mode='Markdown')
             else:
-                await update.message.reply_text(
-                    "⚠️ Iltimos, 'Ha' yoki 'Yo'q' deb javob bering."
-                )
+                if update.message:
+                    await update.message.reply_text(
+                        "⚠️ Iltimos, 'Ha' yoki 'Yo'q' deb javob bering."
+                    )
             return
         
         # Ma'lumotni validatsiya qilish
         validation = workflow.validate_step(current_step, text)
         if not validation['valid']:
-            await update.message.reply_text(
-                f"❌ {validation['message']}\n\nIltimos, to'g'ri formatda qayta kiriting."
-            )
+            if update.message:
+                await update.message.reply_text(
+                    f"❌ {validation['message']}\n\nIltimos, to'g'ri formatda qayta kiriting."
+                )
             return
         
         # Ma'lumotni saqlash
@@ -408,14 +425,16 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
         if next_step_index < len(workflow.steps):
             next_step = workflow.steps[next_step_index]
             message = workflow.get_step_message(next_step)
-            await update.message.reply_text(message, parse_mode='Markdown')
+            if update.message:
+                await update.message.reply_text(message, parse_mode='Markdown')
         else:
             # Barcha qadamlar tugallandi
             del user_sessions[user.id]
-            await update.message.reply_text(
-                "✅ Ma'lumotlar to'plandi. Tashkilot ro'yxatdan o'tkazildi!",
-                reply_markup=self.main_keyboard
-            )
+            if update.message:
+                await update.message.reply_text(
+                    "✅ Ma'lumotlar to'plandi. Tashkilot ro'yxatdan o'tkazildi!",
+                    reply_markup=self.main_keyboard
+                )
     
     async def save_organization(self, update: Update, data: Dict[str, str]):
         """Tashkilotni bazaga saqlash"""
@@ -426,13 +445,14 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
         try:
             db_user = get_user_by_telegram_id(str(user.id))
             if not db_user:
-                await update.message.reply_text(
-                    "❌ Foydalanuvchi topilmadi!",
-                    reply_markup=self.main_keyboard
-                )
+                if update.message:
+                    await update.message.reply_text(
+                        "❌ Foydalanuvchi topilmadi!",
+                        reply_markup=self.main_keyboard
+                    )
                 return
             
-            result = OrganizationService.create_organization(db_user.id, data)
+            result = OrganizationService.create_organization(int(db_user.id), data)
             
             if result['success']:
                 message = f"""
@@ -451,18 +471,20 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
             else:
                 message = f"❌ **Xatolik:** {result['message']}"
             
-            await update.message.reply_text(
-                message, 
-                parse_mode='Markdown',
-                reply_markup=self.main_keyboard
-            )
+            if update.message:
+                await update.message.reply_text(
+                    message, 
+                    parse_mode='Markdown',
+                    reply_markup=self.main_keyboard
+                )
             
         except Exception as e:
             logger.error(f"Save organization error: {e}")
-            await update.message.reply_text(
-                "❌ Tashkilotni saqlashda xatolik yuz berdi. Qayta urinib ko'ring.",
-                reply_markup=self.main_keyboard
-            )
+            if update.message:
+                await update.message.reply_text(
+                    "❌ Tashkilotni saqlashda xatolik yuz berdi. Qayta urinib ko'ring.",
+                    reply_markup=self.main_keyboard
+                )
     
     async def handle_statistics(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Statistikalar"""
@@ -481,7 +503,8 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
 
 📅 **Oxirgi faollik:** Bugun, 14:30
         """
-        await update.message.reply_text(message, parse_mode='Markdown')
+        if update.message:
+            await update.message.reply_text(message, parse_mode='Markdown')
     
     async def handle_vehicles(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Avtomobillar"""
@@ -502,7 +525,8 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
 
 ➕ **Yangi avtomobil qo'shish** uchun veb-saytga o'ting
         """
-        await update.message.reply_text(message, parse_mode='Markdown')
+        if update.message:
+            await update.message.reply_text(message, parse_mode='Markdown')
     
     async def handle_licenses(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Putyovka va litsenziyalar"""
@@ -525,7 +549,8 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
 ➕ **Yangi litsenziya olish**
 💳 **To'lovlarni ko'rish**
         """
-        await update.message.reply_text(message, parse_mode='Markdown')
+        if update.message:
+            await update.message.reply_text(message, parse_mode='Markdown')
     
     async def handle_inspections(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Tekshiruvlar"""
@@ -549,7 +574,8 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
 
 📞 **Bron qilish:** +998 71 123-45-67
         """
-        await update.message.reply_text(message, parse_mode='Markdown')
+        if update.message:
+            await update.message.reply_text(message, parse_mode='Markdown')
     
     async def handle_payments(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """To'lovlar"""
@@ -575,18 +601,20 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
 
 📊 **Jami to'lovlar (2024):** 5,750,000 so'm
         """
-        await update.message.reply_text(message, parse_mode='Markdown')
+        if update.message:
+            await update.message.reply_text(message, parse_mode='Markdown')
 
     async def error_handler(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Xatoliklarni ishlov berish"""
         logger.error("Xatolik yuz berdi:", exc_info=context.error)
         if update and update.message:
-            await update.message.reply_text(
-                "⚠️ Texnik xatolik yuz berdi. Iltimos, qayta urinib ko'ring yoki yordam xizmatiga murojaat qiling."
-            )
+            if update.message:
+                await update.message.reply_text(
+                    "⚠️ Texnik xatolik yuz berdi. Iltimos, qayta urinib ko'ring yoki yordam xizmatiga murojaat qiling."
+                )
 
-def main():
-    """Botni ishga tushirish"""
+async def main_async():
+    """Asenkron bot ishga tushirish"""
     if not TELEGRAM_BOT_TOKEN:
         logger.error("TELEGRAM_BOT_TOKEN o'rnatilmagan!")
         return
@@ -600,6 +628,10 @@ def main():
     try:
         # Application yaratish
         application = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
+        
+        # Application-ni initialize qilish
+        await application.initialize()
+        
     except Exception as e:
         logger.error(f"Application yaratishda xatolik: {e}")
         return
@@ -611,11 +643,36 @@ def main():
     
     # Botni ishga tushirish
     logger.info("✅ AvtoLitsenziya Pro bot muvaffaqiyatli ishga tushdi!")
-    username = application.bot.username if hasattr(application.bot, 'username') else 'noma\'lum'
-    logger.info(f"🤖 Bot username: @{username}")
+    try:
+        username = await application.bot.get_me()
+        logger.info(f"🤖 Bot username: @{username.username if username else 'noma\'lum'}")
+    except Exception as e:
+        logger.info(f"🤖 Bot username: noma'lum ({e})")
     logger.info("📱 /start buyrug'i bilan botni test qiling")
     
-    application.run_polling(allowed_updates=Update.ALL_TYPES)
+    # Botni ishga tushirish
+    await application.start()
+    await application.updater.start_polling(allowed_updates=Update.ALL_TYPES)
+    
+    # Bot to'xtatilishini kutish
+    try:
+        import asyncio
+        await asyncio.Future()  # run forever
+    except (KeyboardInterrupt, SystemExit):
+        logger.info("🛑 Bot to'xtatilmoqda...")
+    finally:
+        await application.stop()
+        await application.shutdown()
+
+def main():
+    """Botni ishga tushirish (sync wrapper)"""
+    import asyncio
+    try:
+        asyncio.run(main_async())
+    except KeyboardInterrupt:
+        print("\n🛑 Bot to'xtatildi (Ctrl+C)")
+    except Exception as e:
+        logger.error(f"Bot xatoligi: {e}")
 
 if __name__ == "__main__":
     main()
