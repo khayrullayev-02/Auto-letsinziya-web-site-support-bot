@@ -9,15 +9,16 @@ import os
 import logging
 from telegram import Update, ReplyKeyboardMarkup, KeyboardButton
 from telegram.ext import (
-    ApplicationBuilder, 
+    Application, 
     CommandHandler, 
     MessageHandler, 
     filters, 
     ContextTypes,
     ConversationHandler
 )
-from database import init_db, get_db_session
+from database import init_db, get_db_session, get_user_by_telegram_id, create_user
 from auth import create_access_token, verify_token
+from organization_service import OrganizationService, RegistrationWorkflow
 from config import (
     TELEGRAM_BOT_TOKEN, 
     WEBAPP_URL,
@@ -37,6 +38,9 @@ LOGIN_PROCESS = 2
 PERSONAL_MENU = 3
 SUPPORT_CHAT = 4
 SETTINGS_MENU = 5
+
+# User sessions - haqiqiy loyihada Redis ishlatiladi
+user_sessions = {}
 
 class AvtoLitsenziyaBot:
     def __init__(self):
@@ -96,27 +100,36 @@ Quyidagi tugmalardan birini tanlang:
         
         # Foydalanuvchini bazaga saqlash
         try:
-            session = get_db_session()
-            # Database logic will be implemented later
-            logger.info(f"Yangi foydalanuvchi: {user.id} - {user.first_name}")
-            session.close()
+            existing_user = get_user_by_telegram_id(str(user.id))
+            if not existing_user:
+                create_user(
+                    telegram_id=str(user.id),
+                    first_name=user.first_name,
+                    last_name=user.last_name,
+                    username=user.username
+                )
+                logger.info(f"Yangi foydalanuvchi yaratildi: {user.id} - {user.first_name}")
+            else:
+                logger.info(f"Mavjud foydalanuvchi: {user.id} - {user.first_name}")
         except Exception as e:
             logger.error(f"Database xatolik: {e}")
 
     async def handle_organization_registration(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Tashkilot ro'yxatdan o'tkazish"""
-        message = """
-🏢 **Tashkilotni ro'yxatdan o'tkazish**
-
-Iltimos, quyidagi ma'lumotlarni ketma-ket yuboring:
-
-1️⃣ **INN** (Soliq to'lovchining identifikatsiya raqami)
-2️⃣ **Hisob raqami**
-3️⃣ **Direktor pasporti** ma'lumotlari
-4️⃣ **Tashkilot nomi**
-
-Boshlash uchun INN raqamini yuboring:
-        """
+        user = update.effective_user
+        if not user:
+            return
+            
+        # Sessiya boshlash
+        user_sessions[user.id] = {
+            'workflow': RegistrationWorkflow(),
+            'current_step': 0,
+            'data': {}
+        }
+        
+        workflow = user_sessions[user.id]['workflow']
+        first_step = workflow.steps[0]
+        message = workflow.get_step_message(first_step)
         
         await update.message.reply_text(message, parse_mode='Markdown')
         return ORGANIZATION_REGISTRATION
@@ -164,25 +177,55 @@ Quyidagi bo'limlardan birini tanlang:
 
     async def handle_organization_info(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Tashkilot ma'lumotlarini ko'rsatish"""
-        # Bu yerda database dan ma'lumotlar olinadi
-        message = """
+        user = update.effective_user
+        if not user:
+            return
+            
+        try:
+            db_user = get_user_by_telegram_id(str(user.id))
+            if not db_user:
+                await update.message.reply_text(
+                    "⚠️ Avval ro'yxatdan o'ting!", 
+                    reply_markup=self.main_keyboard
+                )
+                return
+            
+            organizations = OrganizationService.get_user_organizations(db_user.id)
+            
+            if not organizations:
+                message = """
 📊 **Tashkilot ma'lumotlari**
 
-🏢 **Nomi:** Test Tashkiloti
-🆔 **INN:** 123456789
-🏦 **Hisob raqami:** 20208000100110000001
-👨‍💼 **Direktor:** Alisher Karimov
-📅 **Ro'yxatga olingan:** 2024-01-15
+❌ Sizda hali ro'yxatdan o'tkazilgan tashkilot yo'q.
 
-📋 **Hodimlar soni:** 25 kishi
-🚗 **Avtomobillar:** 12 ta
-✅ **Holat:** Faol
+🏢 Tashkilotni ro'yxatdan o'tkazish uchun "Tashkilotni ulash" tugmasini bosing.
+                """
+            else:
+                org_list = "\n\n".join([
+                    f"🏢 **{org['name']}**\n"
+                    f"🆔 INN: {org['inn']}\n"
+                    f"📅 Sana: {org['created_at']}\n"
+                    f"✅ Holat: {org['status']}"
+                    for org in organizations
+                ])
+                
+                message = f"""
+📊 **Sizning tashkilotlaringiz**
+
+{org_list}
 
 Batafsil ma'lumot uchun veb-saytga o'ting:
 {WEBAPP_URL}/dashboard
-        """
-        
-        await update.message.reply_text(message, parse_mode='Markdown')
+                """
+            
+            await update.message.reply_text(message, parse_mode='Markdown')
+            
+        except Exception as e:
+            logger.error(f"Organization info error: {e}")
+            await update.message.reply_text(
+                "⚠️ Xatolik yuz berdi. Qayta urinib ko'ring.",
+                reply_markup=self.main_keyboard
+            )
 
     async def handle_support(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Yordam xizmati"""
@@ -273,6 +316,16 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
             await self.handle_personal_menu(update, context)
         elif text == "📊 Tashkilot ma'lumotlari":
             await self.handle_organization_info(update, context)
+        elif text == "📈 Statistikalar":
+            await self.handle_statistics(update, context)
+        elif text == "🚗 Avtomobillar":
+            await self.handle_vehicles(update, context)
+        elif text == "📋 Putyovka va litsenziya":
+            await self.handle_licenses(update, context)
+        elif text == "🔍 Tekshiruvlar":
+            await self.handle_inspections(update, context)
+        elif text == "💳 To'lovlar":
+            await self.handle_payments(update, context)
         elif text == "🆘 Yordam (Support)":
             await self.handle_support(update, context)
         elif text == "📞 Call Center":
@@ -282,10 +335,241 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
         elif text == "🔙 Orqaga":
             await self.handle_back_button(update, context)
         else:
+            # Agar foydalanuvchi ro'yxatdan o'tkazish jarayonida bo'lsa
+            await self.handle_registration_input(update, context, text)
+
+    async def handle_registration_input(self, update: Update, context: ContextTypes.DEFAULT_TYPE, text: str):
+        """Ro'yxatdan o'tkazish jarayonidagi kirishlarni boshqarish"""
+        user = update.effective_user
+        if not user or user.id not in user_sessions:
             await update.message.reply_text(
                 "Kechirasiz, bu buyruqni tushunmadim. Iltimos, menyudan tanlang.",
                 reply_markup=self.main_keyboard
             )
+            return
+        
+        session = user_sessions[user.id]
+        workflow = session['workflow']
+        current_step_index = session['current_step']
+        
+        if current_step_index >= len(workflow.steps):
+            # Sessiyani tozalash
+            del user_sessions[user.id]
+            await update.message.reply_text(
+                "Ro'yxatdan o'tkazish tugallandi.",
+                reply_markup=self.main_keyboard
+            )
+            return
+        
+        current_step = workflow.steps[current_step_index]
+        
+        # Tasdiqlash qadami
+        if current_step == "confirm":
+            if text.lower() in ["ha", "yes", "✅"]:
+                # Ma'lumotlarni saqlash
+                await self.save_organization(update, session['data'])
+                del user_sessions[user.id]
+            elif text.lower() in ["yo'q", "no", "❌"]:
+                # Qayta boshlash
+                user_sessions[user.id] = {
+                    'workflow': RegistrationWorkflow(),
+                    'current_step': 0,
+                    'data': {}
+                }
+                workflow = user_sessions[user.id]['workflow']
+                message = workflow.get_step_message(workflow.steps[0])
+                await update.message.reply_text(message, parse_mode='Markdown')
+            else:
+                await update.message.reply_text(
+                    "⚠️ Iltimos, 'Ha' yoki 'Yo'q' deb javob bering."
+                )
+            return
+        
+        # Ma'lumotni validatsiya qilish
+        validation = workflow.validate_step(current_step, text)
+        if not validation['valid']:
+            await update.message.reply_text(
+                f"❌ {validation['message']}\n\nIltimos, to'g'ri formatda qayta kiriting."
+            )
+            return
+        
+        # Ma'lumotni saqlash
+        session['data'][current_step] = text
+        session['current_step'] += 1
+        
+        # Keyingi qadamga o'tish
+        next_step_index = session['current_step']
+        if next_step_index < len(workflow.steps):
+            next_step = workflow.steps[next_step_index]
+            message = workflow.get_step_message(next_step)
+            await update.message.reply_text(message, parse_mode='Markdown')
+        else:
+            # Barcha qadamlar tugallandi
+            del user_sessions[user.id]
+            await update.message.reply_text(
+                "✅ Ma'lumotlar to'plandi. Tashkilot ro'yxatdan o'tkazildi!",
+                reply_markup=self.main_keyboard
+            )
+    
+    async def save_organization(self, update: Update, data: Dict[str, str]):
+        """Tashkilotni bazaga saqlash"""
+        user = update.effective_user
+        if not user:
+            return
+        
+        try:
+            db_user = get_user_by_telegram_id(str(user.id))
+            if not db_user:
+                await update.message.reply_text(
+                    "❌ Foydalanuvchi topilmadi!",
+                    reply_markup=self.main_keyboard
+                )
+                return
+            
+            result = OrganizationService.create_organization(db_user.id, data)
+            
+            if result['success']:
+                message = f"""
+✅ **Tashkilot muvaffaqiyatli ro'yxatdan o'tkazildi!**
+
+📋 **Ma'lumotlar:**
+🏢 Nomi: {data['name']}
+🆔 INN: {data['inn']}
+✅ Holat: Tasdiqlanishni kutmoqda
+
+🔄 Ma'lumotlar my.gov.uz orqali tasdiqlanadi.
+📧 Natija haqida xabar olasiz.
+
+🌐 Batafsil ma'lumot: {WEBAPP_URL}/dashboard
+                """
+            else:
+                message = f"❌ **Xatolik:** {result['message']}"
+            
+            await update.message.reply_text(
+                message, 
+                parse_mode='Markdown',
+                reply_markup=self.main_keyboard
+            )
+            
+        except Exception as e:
+            logger.error(f"Save organization error: {e}")
+            await update.message.reply_text(
+                "❌ Tashkilotni saqlashda xatolik yuz berdi. Qayta urinib ko'ring.",
+                reply_markup=self.main_keyboard
+            )
+    
+    async def handle_statistics(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Statistikalar"""
+        message = """
+📈 **Statistikalar**
+
+📊 **Ushbu oy:**
+• Yangi litsenziyalar: 5
+• To'lovlar: 2,500,000 so'm
+• Tekshiruvlar: 12
+
+📈 **Jami:**
+• Litsenziyalar: 45
+• Avtomobillar: 23
+• Hodimlar: 67
+
+📅 **Oxirgi faollik:** Bugun, 14:30
+        """
+        await update.message.reply_text(message, parse_mode='Markdown')
+    
+    async def handle_vehicles(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Avtomobillar"""
+        message = """
+🚗 **Avtomobillar**
+
+🚙 **Cobalt** (01A123BC)
+• Yili: 2020
+• Rangi: Oq
+• Holat: Faol
+• Litsenziya: Amal qiladi
+
+🚐 **Damas** (10B456DE)
+• Yili: 2019
+• Rangi: Ko'k
+• Holat: Faol
+• Litsenziya: Yangilanishi kerak
+
+➕ **Yangi avtomobil qo'shish** uchun veb-saytga o'ting
+        """
+        await update.message.reply_text(message, parse_mode='Markdown')
+    
+    async def handle_licenses(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Putyovka va litsenziyalar"""
+        message = """
+📋 **Putyovka va litsenziyalar**
+
+📄 **Faol litsenziyalar:**
+• Yuk tashish litsenziyasi
+  📅 Amal qiladi: 2025-12-31
+  💰 To'langan: 1,500,000 so'm
+
+• Yo'lovchi tashish litsenziyasi
+  📅 Amal qiladi: 2025-06-15
+  💰 To'langan: 800,000 so'm
+
+🔄 **Yangilanishi kerak:**
+• Maxsus transport litsenziyasi
+  ⚠️ 15 kun qoldi
+
+➕ **Yangi litsenziya olish**
+💳 **To'lovlarni ko'rish**
+        """
+        await update.message.reply_text(message, parse_mode='Markdown')
+    
+    async def handle_inspections(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Tekshiruvlar"""
+        message = """
+🔍 **Tekshiruvlar**
+
+✅ **Tugallangan tekshiruvlar:**
+• Texnik ko'rik (01A123BC)
+  📅 2024-08-15
+  ✅ Muvaffaqiyatli
+
+• Tibbiy ko'rik (Haydovchi: A.Karimov)
+  📅 2024-08-20
+  ✅ Muvaffaqiyatli
+
+📅 **Rejalashtirilgan:**
+• Texnik ko'rik (10B456DE)
+  📅 2024-09-25
+  🕐 09:00
+  📍 Chilonzor PKB
+
+📞 **Bron qilish:** +998 71 123-45-67
+        """
+        await update.message.reply_text(message, parse_mode='Markdown')
+    
+    async def handle_payments(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """To'lovlar"""
+        message = """
+💳 **To'lovlar**
+
+💰 **So'nggi to'lovlar:**
+• Litsenziya yangilash
+  💵 500,000 so'm
+  📅 2024-08-30
+  ✅ To'langan (Payme)
+
+• Texnik ko'rik
+  💵 150,000 so'm
+  📅 2024-08-15
+  ✅ To'langan (Click)
+
+⏳ **To'lanishi kerak:**
+• Maxsus transport litsenziyasi
+  💵 1,200,000 so'm
+  📅 Muddat: 2024-09-30
+  💳 To'lash
+
+📊 **Jami to'lovlar (2024):** 5,750,000 so'm
+        """
+        await update.message.reply_text(message, parse_mode='Markdown')
 
     async def error_handler(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Xatoliklarni ishlov berish"""
@@ -297,6 +581,10 @@ Quyidagi sozlamalarni o'zgartirishingiz mumkin:
 
 def main():
     """Botni ishga tushirish"""
+    if not TELEGRAM_BOT_TOKEN:
+        logger.error("TELEGRAM_BOT_TOKEN o'rnatilmagan!")
+        return
+    
     # Database ni ishga tushirish
     init_db()
     
@@ -304,7 +592,7 @@ def main():
     bot = AvtoLitsenziyaBot()
     
     # Application yaratish
-    application = ApplicationBuilder().token(TELEGRAM_BOT_TOKEN).build()
+    application = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
     
     # Handlerlarni qo'shish
     application.add_handler(CommandHandler("start", bot.start_command))
@@ -312,7 +600,10 @@ def main():
     application.add_error_handler(bot.error_handler)
     
     # Botni ishga tushirish
-    logger.info("AvtoLitsenziya Pro bot ishga tushmoqda...")
+    logger.info("✅ AvtoLitsenziya Pro bot muvaffaqiyatli ishga tushdi!")
+    logger.info(f"🤖 Bot username: @{application.bot.username if hasattr(application.bot, 'username') else 'noma\'lum'}")
+    logger.info("📱 /start buyrug'i bilan botni test qiling")
+    
     application.run_polling(allowed_updates=Update.ALL_TYPES)
 
 if __name__ == "__main__":

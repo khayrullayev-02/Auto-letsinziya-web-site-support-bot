@@ -806,7 +806,6 @@ dependencies = [
     { name = "python-telegram-bot" },
     { name = "requests" },
     { name = "sqlalchemy" },
-    { name = "telegram" },
     { name = "uvicorn" },
 ]
 
@@ -823,7 +822,6 @@ requires-dist = [
     { name = "python-telegram-bot", specifier = ">=22.3" },
     { name = "requests", specifier = ">=2.32.5" },
     { name = "sqlalchemy", specifier = ">=2.0.43" },
-    { name = "telegram", specifier = ">=0.0.1" },
     { name = "uvicorn", specifier = ">=0.35.0" },
 ]
 
@@ -921,12 +919,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/15/b9/cc3017f9a9c9b6e27
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ce/fd/901cfa59aaa5b30a99e16876f11abe38b59a1a2c51ffb3d7142bb6089069/starlette-0.47.3-py3-none-any.whl", hash = "sha256:89c0778ca62a76b826101e7c709e70680a1699ca7da6b44d38eb0a7e61fe4b51", size = 72991 },
 ]
-
-[[package]]
-name = "telegram"
-version = "0.0.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/9d/ca/8bdf2deb93b9f6971dabf2ddc827c2a98ce23e13582a15b37e9bc169f226/telegram-0.0.1.tar.gz", hash = "sha256:d405a0af4c868a8dbeae6d03e297e21c7ee6269e11e2ed3810e15544aba02591", size = 879 }
 
 [[package]]
 name = "typing-extensions"
