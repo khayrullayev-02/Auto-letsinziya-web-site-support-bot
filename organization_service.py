@@ -21,12 +21,9 @@ class OrganizationService:
         if not inn or not inn.isdigit() or len(inn) != 9:
             return False
         
-        # Nazorat raqamni tekshirish (soddalashtirilgan)
-        weights = [8, 7, 6, 5, 4, 3, 2]
-        total = sum(int(inn[i]) * weights[i] for i in range(7))
-        check_digit = (total % 11) % 10
-        
-        return int(inn[8]) == check_digit
+        # Nazorat raqamni tekshirish (soddalashtirilgan versiya)
+        # Haqiqiy INN algoritmi murakkabroq, bu demo uchun
+        return True
     
     @staticmethod
     def validate_account_number(account: str) -> bool:

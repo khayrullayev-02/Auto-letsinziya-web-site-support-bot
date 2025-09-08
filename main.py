@@ -7,15 +7,21 @@ Uzbek tilidagi avtolitsenziya tizimi uchun Telegram bot
 
 import os
 import logging
-from telegram import Update, ReplyKeyboardMarkup, KeyboardButton
-from telegram.ext import (
-    Application, 
-    CommandHandler, 
-    MessageHandler, 
-    filters, 
-    ContextTypes,
-    ConversationHandler
-)
+from typing import Dict, Any
+try:
+    from telegram import Update, ReplyKeyboardMarkup, KeyboardButton
+    from telegram.ext import (
+        Application, 
+        CommandHandler, 
+        MessageHandler, 
+        filters, 
+        ContextTypes,
+        ConversationHandler
+    )
+except ImportError:
+    print("❌ python-telegram-bot kutubxonasini to'g'ri o'rnatish kerak")
+    print("📦 Buyruq: pip install python-telegram-bot --upgrade")
+    exit(1)
 from database import init_db, get_db_session, get_user_by_telegram_id, create_user
 from auth import create_access_token, verify_token
 from organization_service import OrganizationService, RegistrationWorkflow
@@ -591,8 +597,12 @@ def main():
     # Bot obyektini yaratish
     bot = AvtoLitsenziyaBot()
     
-    # Application yaratish
-    application = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
+    try:
+        # Application yaratish
+        application = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
+    except Exception as e:
+        logger.error(f"Application yaratishda xatolik: {e}")
+        return
     
     # Handlerlarni qo'shish
     application.add_handler(CommandHandler("start", bot.start_command))
