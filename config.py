@@ -6,6 +6,10 @@ AvtoLitsenziya Pro - Konfiguratsiya fayli
 
 import os
 from typing import Optional
+from dotenv import load_dotenv
+
+# .env faylni yuklash
+load_dotenv()
 
 # Telegram Bot konfiguratsiyasi
 TELEGRAM_BOT_TOKEN: Optional[str] = os.getenv("TELEGRAM_BOT_TOKEN")
@@ -19,13 +23,13 @@ PGUSER: Optional[str] = os.getenv("PGUSER")
 PGPASSWORD: Optional[str] = os.getenv("PGPASSWORD")
 
 # Web app konfiguratsiyasi
-WEBAPP_URL: str = os.getenv("WEBAPP_URL", "https://avtolitsenziya.uz")
-API_BASE_URL: str = os.getenv("API_BASE_URL", "https://api.avtolitsenziya.uz")
+WEBAPP_URL: str = os.getenv("WEBAPP_URL", "https://e-mchj.uz")
+API_BASE_URL: str = os.getenv("API_BASE_URL", "https://api.e-mchj.uz")
 
 # JWT konfiguratsiyasi
 JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "your-secret-key-here")
-JWT_ALGORITHM: str = "HS256"
-JWT_EXPIRE_MINUTES: int = 15
+JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
+JWT_EXPIRE_MINUTES: int = int(os.getenv("JWT_EXPIRE_MINUTES", 15))
 
 # my.gov.uz API konfiguratsiyasi
 MYGOV_API_URL: str = "https://api.my.gov.uz/v2"
@@ -59,13 +63,13 @@ EIMZO_SECRET_KEY: Optional[str] = os.getenv("EIMZO_SECRET_KEY")
 
 # Bot sozlamalari
 BOT_NAME: str = "AvtoLitsenziya Pro Bot"
-BOT_USERNAME: str = "@avtolitsenziya_pro_bot"
+BOT_USERNAME: str = "@emchj_bot"
 SUPPORT_CHAT_ID: Optional[str] = os.getenv("SUPPORT_CHAT_ID")
 ADMIN_USER_IDS: list = [int(x) for x in os.getenv("ADMIN_USER_IDS", "").split(",") if x.strip()]
 
 # Rate limiting
-MAX_REQUESTS_PER_MINUTE: int = 30
-MAX_REQUESTS_PER_HOUR: int = 500
+MAX_REQUESTS_PER_MINUTE: int = int(os.getenv("MAX_REQUESTS_PER_MINUTE", 30))
+MAX_REQUESTS_PER_HOUR: int = int(os.getenv("MAX_REQUESTS_PER_HOUR", 500))
 
 def validate_config():
     """Konfiguratsiyani tekshirish"""
